@@ -1,0 +1,324 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌾 Crop Recommendation System</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<style>
+/* ------------------ 기본 설정 ------------------ */
+body {
+    font-family: 'Nunito', sans-serif;
+    background: linear-gradient(135deg, #d7f8e8, #f4fff9);
+    margin: 0;
+    padding: 20px;
+    color: #333;
+}
+
+/* ------------------ 컨테이너 박스 ------------------ */
+.container {
+    max-width: 850px;
+    margin: 40px auto;
+    background: white;
+    padding: 40px;
+    border-radius: 18px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    animation: fadein 0.5s ease-in-out;
+}
+
+@keyframes fadein {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+h1, h2 {
+    font-weight: 700;
+    color: #1e8449;
+    margin-bottom: 18px;
+    text-align: center;
+}
+
+p {
+    color: #666;
+    font-size: 0.95em;
+    text-align: center;
+}
+
+input {
+    width: 85%;
+    padding: 12px;
+    margin: 10px auto;
+    display: block;
+    border: 1px solid #ccc;
+    border-radius: 10px;
+    font-size: 1em;
+    transition: 0.2s;
+}
+input:focus {
+    border-color: #2ecc71;
+    outline: none;
+    box-shadow: 0 0 6px rgba(46,204,113,0.3);
+}
+
+button {
+    background-color: #2ecc71;
+    border: none;
+    padding: 14px 28px;
+    color: white;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 1em;
+    font-weight: 600;
+    transition: 0.25s;
+    margin-top: 15px;
+}
+button:hover {
+    background-color: #27ae60;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(46,204,113,0.4);
+}
+
+.input-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    margin-top: 25px;
+}
+.input-item label {
+    font-weight: 600;
+    margin-bottom: 6px;
+    display: block;
+    color: #444;
+}
+
+#results {
+    background: #f8fcf9;
+    padding: 25px;
+    margin-top: 30px;
+    border-radius: 14px;
+    border: 1px solid #e6f5ec;
+}
+
+#model-results-container {
+    display: flex;
+    gap: 20px;
+    margin-top: 25px;
+}
+
+.recommendation-section {
+    flex: 1;
+    border-radius: 14px;
+    background: white;
+    padding: 15px;
+    border: 1px solid #dedede;
+    box-shadow: 0 5px 12px rgba(0,0,0,0.05);
+}
+
+.recommendation-section h3 {
+    font-size: 1.1em;
+    color: #1e8449;
+    text-align: center;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e0e0e0;
+    margin-bottom: 10px;
+}
+
+ul { padding: 0; list-style: none; }
+li {
+    padding: 10px 0;
+    border-bottom: 1px dotted #ccc;
+    display: flex;
+    justify-content: space-between;
+}
+li:last-child { border-bottom: none; }
+
+.rank {
+    background-color: #2ecc71;
+    color: white;
+    padding: 6px 10px;
+    border-radius: 6px;
+    margin-right: 12px;
+    font-size: 0.75em;
+}
+.yield { color: #1e8449; font-weight: 600; }
+.prob { color: #d35400; font-weight: 600; }
+
+#login-error {
+    text-align: center;
+    margin-top: 10px;
+    font-weight: bold;
+    color: #e74c3c;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<div id="login-page">
+    <h1>🔑 Login</h1>
+    <p>Please enter your credentials.</p>
+    <input type="text" id="username" placeholder="ID">
+    <input type="password" id="password" placeholder="Password">
+    <button onclick="login()"><i class="fas fa-sign-in-alt"></i> Login</button>
+    <p id="login-error" style="display:none;">Invalid ID or password.</p>
+</div>
+
+<div id="recommend-page" style="display:none;">
+    <h1><i class="fas fa-leaf"></i> Crop Recommendation</h1>
+    <p>Enter your environmental parameters.</p>
+
+    <div class="input-grid">
+        <div class="input-item">
+            <label>Temperature</label>
+            <input type="number" id="temperature" value="25.5">
+        </div>
+        <div class="input-item">
+            <label>Humidity</label>
+            <input type="number" id="humidity" value="65">
+        </div>
+        <div class="input-item">
+            <label>Wind Speed</label>
+            <input type="number" id="wind_speed" value="3.5">
+        </div>
+        <div class="input-item">
+            <label>Soil Quality</label>
+            <input type="number" id="soil_quality" value="7.8">
+        </div>
+    </div>
+
+    <button onclick="recommendCrops()">
+        <i class="fas fa-seedling"></i> Get Recommendations
+    </button>
+
+    <div id="results">
+        <h2><i class="fas fa-trophy"></i> Model Results</h2>
+        <p id="initial-message">Click the button above to generate recommendations.</p>
+
+        <div id="model-results-container">
+            <div id="linear-results" class="recommendation-section" style="display:none;">
+                <h3>Linear Regression</h3>
+                <ul id="linear-recommendation-list"></ul>
+            </div>
+
+            <div id="logistic-results" class="recommendation-section" style="display:none;">
+                <h3>Logistic Regression</h3>
+                <ul id="logistic-recommendation-list"></ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div>
+
+<script>
+const FEATURE_NAMES = ['Temperature', 'Humidity', 'Wind_Speed', 'Soil_Quality'];
+
+const linear_coefficients = {"Tomato": [12.1616, 14.2542, 0.0019, 0.371], "Potato": [6.6092, 13.2155, -0.0339, 0.4073], "Sunflower": [7.0288, 14.1809, 0.0286, 0.444], "Soybean": [6.4647, 13.0312, 0.083, 0.4187], "Barley": [6.669, 13.2971, -0.0342, 0.4202], "Sugarcane": [15.7917, 18.4793, 0.197, 0.3726], "Wheat": [6.6715, 13.403, 0.0785, 0.4118], "Corn": [7.2545, 14.6045, 0.0686, 0.4033], "Rice": [15.6844, 18.4685, 0.1279, 0.3977]};
+const linear_intercepts = {"Tomato": -1345.5385, "Potato": -1137.125, "Sunflower": -1220.8826, "Soybean": -1122.146, "Barley": -1145.3945, "Sugarcane": -1747.0199, "Wheat": -1154.4115, "Corn": -1256.4783, "Rice": -1744.392};
+const logistic_params = {"Barley": {"coef": [2.0534, 4.0636, -0.0135, 0.1091], "intercept": -361.6429}, "Corn": {"coef": [2.0627, 4.1797, -0.0362, 0.0973], "intercept": -369.4369}, "Cotton": {"coef": [2.3427, 4.675, -0.026, 0.1019], "intercept": -413.6861}, "Potato": {"coef": [2.1025, 4.1786, -0.0562, 0.1214], "intercept": -371.495}, "Rice": {"coef": [4.5836, 4.9708, 0.0352, 0.0354], "intercept": -487.6058}, "Soybean": {"coef": [1.796, 3.6452, 0.0243, 0.1053], "intercept": -324.3437}, "Sugarcane": {"coef": [4.9391, 5.3405, -0.0194, 0.0348], "intercept": -523.4941}, "Sunflower": {"coef": [2.1797, 4.2767, 0.0581, 0.1033], "intercept": -380.7926}, "Tomato": {"coef": [4.6893, 4.9251, 0.0219, 0.0433], "intercept": -487.8724}, "Wheat": {"coef": [2.1038, 4.2054, -0.0194, 0.1133], "intercept": -373.9383}};
+
+const CORRECT_USERNAME = "yie24";
+const CORRECT_PASSWORD = "yonsei24";
+
+function login() {
+    const id = document.getElementById('username').value;
+    const pw = document.getElementById('password').value;
+
+    if (id === CORRECT_USERNAME && pw === CORRECT_PASSWORD) {
+        document.getElementById('login-page').style.display = 'none';
+        document.getElementById('recommend-page').style.display = 'block';
+    } else {
+        document.getElementById('login-error').style.display = 'block';
+        setTimeout(() => {
+            document.getElementById('login-error').style.display = 'none';
+        }, 2500);
+    }
+}
+
+function predictLinearYield(crop, feat) {
+    let w = linear_coefficients[crop];
+    let b = linear_intercepts[crop];
+    let y = b;
+
+    for (let i = 0; i < feat.length; i++) y += w[i] * feat[i];
+
+    return Math.max(y, 0);
+}
+
+function predictLogisticProbability(crop, feat) {
+    let param = logistic_params[crop];
+    let w = param.coef;
+    let b = param.intercept;
+
+    let z = b;
+    for (let i = 0; i < feat.length; i++) z += w[i] * feat[i];
+
+    return 1 / (1 + Math.exp(-z));
+}
+
+function recommendCrops() {
+    const t = parseFloat(document.getElementById('temperature').value);
+    const h = parseFloat(document.getElementById('humidity').value);
+    const w = parseFloat(document.getElementById('wind_speed').value);
+    const s = parseFloat(document.getElementById('soil_quality').value);
+
+    const X = [t, h, w, s];
+
+    let linear_list = [];
+    let logistic_list = [];
+
+    for (let crop in linear_coefficients) {
+        linear_list.push({ crop: crop, yield: predictLinearYield(crop, X) });
+        logistic_list.push({ crop: crop, probability: predictLogisticProbability(crop, X) });
+    }
+
+    linear_list.sort((a,b)=>b.yield - a.yield);
+    logistic_list.sort((a,b)=>b.probability - a.probability);
+
+    document.getElementById('initial-message').style.display = 'none';
+
+    displayLinearResults(linear_list.slice(0,3));
+    displayLogisticResults(logistic_list.slice(0,3));
+}
+
+function displayLinearResults(list) {
+    const ul = document.getElementById('linear-recommendation-list');
+    ul.innerHTML = "";
+    document.getElementById('linear-results').style.display = 'block';
+
+    list.forEach((item, idx) => {
+        ul.innerHTML += `
+        <li>
+            <div style="display:flex;align-items:center;">
+                <span class="rank">${idx+1}</span> 
+                <span>${item.crop}</span>
+            </div>
+            <span class="yield">${item.yield.toFixed(4)}</span>
+        </li>`;
+    });
+}
+
+function displayLogisticResults(list) {
+    const ul = document.getElementById('logistic-recommendation-list');
+    ul.innerHTML = "";
+    document.getElementById('logistic-results').style.display = 'block';
+
+    list.forEach((item, idx) => {
+        ul.innerHTML += `
+        <li>
+            <div style="display:flex;align-items:center;">
+                <span class="rank">${idx+1}</span> 
+                <span>${item.crop}</span>
+            </div>
+            <span class="prob">${item.probability.toFixed(4)}</span>
+        </li>`;
+    });
+}
+</script>
+</body>
+</html>
